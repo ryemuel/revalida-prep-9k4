@@ -640,11 +640,20 @@ const KEYS=[
  ["never handle PIN or OTP","client keys it in","alert for skimming","confidentiality","escalate anything suspicious"],
 ];
 
-/* ---------- voice: hear the question + record yourself ---------- */
-function speak(text){
+/* ---------- voice: hear the question (natural recorded voice) + record yourself ---------- */
+const qAudio=new Audio();
+function stopSpeak(){ qAudio.pause(); qAudio.currentTime=0; if('speechSynthesis' in window)speechSynthesis.cancel(); }
+function speakQ(gi){
+  stopSpeak();
+  qAudio.src='audio/q'+gi+'.mp3';
+  qAudio.play().catch(()=>speakFallback(DATA[gi].q));  // if the file can't play, fall back to system TTS
+}
+function speakFallback(text){
   if(!('speechSynthesis' in window))return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g,''));
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith('en'));
+  u.voice=vs.find(v=>/premium|enhanced/i.test(v.name))||vs.find(v=>/samantha|karen|moira|daniel/i.test(v.name))||vs[0]||null;
   u.lang='en-US'; u.rate=0.95;
   speechSynthesis.speak(u);
 }
@@ -873,7 +882,7 @@ function renderCard(){
   $('dA').innerHTML=d.a; $('dTip').textContent=d.tip;
   if(S.personal.story && d.tag==='HEAT · STAR') $('dA').innerHTML+='<div class="mine"><b>Your story:</b> '+esc(S.personal.story)+'</div>';
   if(S.personal.why && d.tag==="Your 'why'") $('dA').innerHTML+='<div class="mine"><b>Your why:</b> '+esc(S.personal.why)+'</div>';
-  if('speechSynthesis' in window)speechSynthesis.cancel();
+  stopSpeak();
   resetRec($('dRec'),$('dPlay'),'🎙 Record my answer');
   renderKeys($('dKeys'),deck[pos],$('dKeyScore'));
   $('dWrap').classList.remove('flipped');
@@ -891,7 +900,7 @@ function flip(){
   wrap.scrollTop=0;
 }
 $('dQ').onclick=flip; $('dArrow').onclick=flip;
-$('dSpeak').onclick=()=>speak(DATA[deck[pos]].q);
+$('dSpeak').onclick=()=>speakQ(deck[pos]);
 $('dRec').onclick=()=>toggleRec($('dRec'),$('dPlay'));
 function paintStreak(){const c=$('dStreak');c.textContent='streak '+streak;c.classList.toggle('cold',streak===0);}
 
@@ -1027,7 +1036,7 @@ function bossRound(){
   $('bQ').innerHTML=d.q; $('bA').innerHTML=d.a;
   $('bAnswer').style.display='none'; $('bReveal').style.display='';
   resetRec($('bRec'),$('bPlay'),'🎙 Record');
-  speak(d.q);                      // the panelist asks the question out loud
+  speakQ(bQs[bIdx]);               // the panelist asks the question out loud
   bLeft=90; paintT();
   clearInterval(bT);
   bT=setInterval(()=>{ bLeft--; paintT(); if(bLeft<=0){ clearInterval(bT); bossReveal(); } },1000);
@@ -1035,7 +1044,7 @@ function bossRound(){
 function paintT(){ const t=$('bTimer'); t.textContent=bLeft+'s'; t.style.color=bLeft<=15?'var(--gold)':'var(--navy)'; }
 function bossReveal(){ clearInterval(bT); $('bReveal').style.display='none'; $('bAnswer').style.display=''; renderKeys($('bKeys'),bQs[bIdx],null); }
 $('bReveal').onclick=bossReveal;
-$('bSpeak').onclick=()=>speak(DATA[bQs[bIdx]].q);
+$('bSpeak').onclick=()=>speakQ(bQs[bIdx]);
 $('bRec').onclick=()=>toggleRec($('bRec'),$('bPlay'));
 $('bNail').onclick=()=>{ bScoreN++; S.xp+=50; studied(); save(); bossNext(); };
 $('bMiss').onclick=()=>{ S.tricky[bQs[bIdx]]=true; studied(); save(); bossNext(); };
@@ -1052,8 +1061,8 @@ function bossEnd(){
   if(pass)award('boss'); if(bScoreN===5)award('perfect'); save();
   if(pass)confetti(bScoreN===5?160:110);
 }
-$('bBack').onclick=()=>{ clearInterval(bT); if('speechSynthesis' in window)speechSynthesis.cancel(); renderMenu(); show('menu'); };
-$('bHome').onclick=()=>{ if('speechSynthesis' in window)speechSynthesis.cancel(); renderMenu(); show('menu'); };
+$('bBack').onclick=()=>{ clearInterval(bT); stopSpeak(); renderMenu(); show('menu'); };
+$('bHome').onclick=()=>{ stopSpeak(); renderMenu(); show('menu'); };
 $('bAgainBtn').onclick=()=>{ bQs=shuffle(DATA.map((d,i)=>i)).slice(0,5); bIdx=0; bScoreN=0; bossRound(); };
 
 /* ---------- badges + make-it-yours ---------- */
