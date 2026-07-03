@@ -120,6 +120,9 @@
   .kchip{background:#fff; border:1.5px solid var(--line); border-radius:99px; padding:8px 14px; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; transition:.12s}
   .kchip.hit{background:var(--gold-wash); border-color:var(--gold); color:#7a5c1e}
   .kchip.hit::before{content:"✓ "}
+  .vico{width:44px; padding:10px 0; text-align:center}
+  .foot-cap{font-size:11.5px; font-weight:600; color:var(--muted)}
+  .alink{background:none; border:none; color:var(--sky); font-weight:700; font-size:13.5px; cursor:pointer; padding:0}
 
   /* ---------- game layer ---------- */
   .game{margin-top:clamp(14px,4vw,20px); display:flex; flex-direction:column; gap:10px}
@@ -128,7 +131,7 @@
   .gm{font-size:clamp(12px,3.4vw,14px); font-weight:700; color:var(--muted)}
   .gplay{width:100%}
   .gsec{display:flex; gap:10px}
-  .gboss{flex:1; display:flex; justify-content:space-between; align-items:center; background:var(--sky-wash); border:none; border-radius:13px; padding:13px 16px; font-size:14.5px; font-weight:800; color:var(--navy); cursor:pointer}
+  .gboss{flex:1; display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid var(--line); border-radius:13px; padding:13px 16px; font-size:14.5px; font-weight:800; color:var(--navy); cursor:pointer}
   .gboss .meta2{font-size:11.5px; color:var(--sky); font-weight:700}
   .gbadges{background:#fff; border:1px solid var(--line); border-radius:13px; padding:13px 14px; font-size:14px; font-weight:800; color:var(--navy); cursor:pointer}
   .quest{background:var(--gold-wash); border:none; border-radius:13px; padding:12px 14px; font-size:13px; font-weight:700; color:#7a5c1e; cursor:pointer; text-align:left}
@@ -186,13 +189,8 @@
   .leveldot b{color:var(--navy)}
 
   /* ---------- congrats ---------- */
-  .congrats{
-    background:none; border:none; border-top:1px solid var(--line);
-    padding:clamp(13px,3.5vw,16px) 26px 0 0; margin-top:clamp(14px,3.5vw,18px); position:relative;
-  }
-  .congrats h2{font-size:clamp(13px,3.5vw,14.5px); font-weight:700; color:var(--ink); letter-spacing:-.01em}
-  .congrats p{font-size:clamp(12px,3.2vw,13.5px); line-height:1.55; color:var(--muted); margin-top:5px}
-  .congrats .x{position:absolute; top:11px; right:0; background:none; border:none; font-size:15px; color:var(--faint); cursor:pointer; font-weight:700}
+  .congrats{background:none; border:none; padding:0 26px 0 0; margin-top:clamp(10px,3vw,14px)}
+  .congrats p{font-size:clamp(12px,3.2vw,13.5px); line-height:1.55; color:var(--muted)}
 
   /* ---------- menu ---------- */
   #menu .spacer{flex:1; min-height:14px}
@@ -334,7 +332,6 @@
     </div>
 
     <div class="congrats" id="congrats">
-      <h2 id="cgTitle">Hi, love ✦</h2>
       <p id="cgBody"></p>
     </div>
 
@@ -360,12 +357,7 @@
         <div class="bar"><i id="mBar"></i></div>
         <div class="pct" id="mPct">0%</div>
       </div>
-      <div class="stats">
-        <div class="stat"><div class="n" id="mMastered">0</div><div class="l">mastered</div></div>
-        <div class="stat"><div class="n gold" id="mBest">0</div><div class="l">best streak</div></div>
-        <div class="stat"><div class="n" id="mXP">0</div><div class="l">xp</div></div>
-      </div>
-      <button class="howto-link" id="howtoLink">how to use this app</button>
+      <div class="foot-cap" id="footCap">0 of 23 mastered</div>
       <div class="sig">built by R, for H ✦</div>
     </div>
   </section>
@@ -383,7 +375,7 @@
       <div class="qlabel" id="dLabel">mission</div>
       <div class="q" id="dQ">…</div>
       <div class="voicerow">
-        <button class="vbtn" id="dSpeak">🔊 Hear it</button>
+        <button class="vbtn vico" id="dSpeak" title="Hear the question" aria-label="Hear the question">🔊</button>
         <button class="vbtn rec" id="dRec">🎙 Record my answer</button>
       </div>
       <audio class="vplay" id="dPlay" controls></audio>
@@ -431,6 +423,7 @@
       <p>A personal study reviewer for the <b>BDO officership revalida</b> — the new-hire Client Relations Officer panel.</p>
       <p><b>Where the content comes from:</b> your BDO CRO/CRA training handbook, the official revalida question sheets, and the ODP supplemental pool (Marketing Officer) — cards carry their official codes (CT1_MO…CL3_MO) so you can call the code on the rating sheet. The frameworks — <b>4As, LIFT, HEAT, SERVE</b> — are straight from that material.</p>
       <p><b>Make them your own.</b> The answers are study aids, not a script — especially the “Why BDO?” and “difficult client” cards, those land best in your own words.</p>
+      <p style="margin-top:4px"><button class="alink" id="aHow">how to use this app</button> &nbsp;·&nbsp; <button class="alink" id="aEdit">edit your two answers</button></p>
       <p class="meta-line">23 cards · built by R, for H ✦</p>
     </div>
   </section>
@@ -469,7 +462,7 @@
         <div class="q" id="bQ">…</div>
         <div class="btimer" id="bTimer">90s</div>
         <div class="voicerow" style="margin-top:4px">
-          <button class="vbtn" id="bSpeak">🔊 Hear it again</button>
+          <button class="vbtn vico" id="bSpeak" title="Hear it again" aria-label="Hear it again">🔊</button>
           <button class="vbtn rec" id="bRec">🎙 Record</button>
         </div>
         <audio class="vplay" id="bPlay" controls></audio>
@@ -827,7 +820,7 @@ function renderMenu(){
   $('mRank').innerHTML=`rank · <b>${r.name}</b>`;
   $('mBar').style.width=(n/DATA.length*100)+'%';
   $('mPct').textContent=Math.round(n/DATA.length*100)+'%';
-  $('mMastered').textContent=n; $('mBest').textContent=S.best; $('mXP').textContent=S.xp;
+  $('footCap').textContent=n+' of '+DATA.length+' mastered'+(S.best?' · best run '+S.best:'');
   $('cgBody').textContent=CREATIVE.cheers[Math.floor(Math.random()*CREATIVE.cheers.length)];
   /* game block */
   const today=localDay(), yest=localDay(-1);
@@ -840,7 +833,7 @@ function renderMenu(){
   $('gPlay').onclick=()=>start(missionDone?'all':'mission');
   $('gBadgeN').textContent=Object.keys(S.badges).length+'/'+BADGES.length;
   $('gBossBest').textContent=S.bossBest?('best '+S.bossBest+'/5'):'';
-  $('questBtn').textContent=S.badges.yours?'💛 Your two answers — tap to edit':'💛 Quest: make it yours — add your 2 real answers';
+  $('questBtn').style.display=S.badges.yours?'none':'';   // once earned, editing moves to About — keeps home clean
   buildNav();
 }
 function buildNav(){
@@ -1098,7 +1091,8 @@ document.addEventListener('keydown',e=>{
 /* ---------- welcome / onboarding ---------- */
 $('wNote').textContent=CREATIVE.welcomeNote;
 $('wStart').onclick=()=>{ S.onboarded=1; save(); renderMenu(); show('menu'); };
-$('howtoLink').onclick=()=>{ $('welcome').scrollTop=0; show('welcome'); };
+$('aHow').onclick=()=>{ $('welcome').scrollTop=0; show('welcome'); };
+$('aEdit').onclick=()=>{ $('yStory').value=S.personal.story||''; $('yWhy').value=S.personal.why||''; $('yours').classList.add('show'); };
 
 /* ---------- init ---------- */
 buildNav(); renderMenu();
