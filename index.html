@@ -376,13 +376,14 @@
       <div class="q" id="dQ">…</div>
       <div class="voicerow">
         <button class="vbtn vico" id="dSpeak" title="Hear the question" aria-label="Hear the question">🔊</button>
+        <button class="vbtn" id="dListen">🎤 Say &amp; score</button>
         <button class="vbtn rec" id="dRec">🎙 Record my answer</button>
       </div>
       <audio class="vplay" id="dPlay" controls></audio>
       <button class="revealbtn" id="dArrow">Reveal answer ↓</button>
       <div class="reveal" id="dReveal">
         <div class="a" id="dA"></div>
-        <div class="keys"><div class="kt">key words — tap the ones you said · <b id="dKeyScore"></b></div><div class="kchips" id="dKeys"></div></div>
+        <div class="keys"><div class="kt">key words — say it out loud, or tap the ones you said · <b id="dKeyScore"></b></div><div class="kchips" id="dKeys"></div></div>
         <div class="tipbox"><div class="tl">how to answer</div><p id="dTip"></p></div>
       </div>
     </div>
@@ -685,6 +686,53 @@ function renderKeys(container,gi,scoreEl){
   if(scoreEl)scoreEl.textContent='0/'+ks.length;
 }
 
+/* ---------- voice scoring on the deck: say your answer, score by KEYWORDS (similar, not exact) ---------- */
+const MIC_OK = ('webkitSpeechRecognition' in window)||('SpeechRecognition' in window);
+let mvRecog=null, mvActive=false;
+const MV_STOP=new Set("a an the of to in on and or for with your you it is are was were be am been as at by so if then than into onto off do does did i i'll i'm im me my we our us they them their there this that these those how what when who why can could would should not no first second third one two too".split(" "));
+function mvWords(s){ return s.toLowerCase().replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean); }
+function mvContent(phrase){ return mvWords(phrase).filter(w=>w.length>1 && !MV_STOP.has(w)); }
+function mvLev(a,b){ const m=a.length,n=b.length; if(!m)return n; if(!n)return m; let prev=[],cur=[]; for(let j=0;j<=n;j++)prev[j]=j; for(let i=1;i<=m;i++){ cur[0]=i; for(let j=1;j<=n;j++){ const c=a[i-1]===b[j-1]?0:1; cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+c);} const t=prev;prev=cur;cur=t;} return prev[n]; }
+function mvWordMatch(tw,w){
+  for(const t of tw){
+    if(t===w) return true;                                              // exact
+    if(w.length>=4 && (t.startsWith(w)||w.startsWith(t)) && Math.abs(t.length-w.length)<=3) return true;  // stem/prefix (acknowledge≈acknowledged)
+    if(w.length>=5 && mvLev(t,w)<=1) return true;                       // one typo/mishear off
+  }
+  return false;
+}
+function mvKeyHit(key,tw){
+  const kw=mvContent(key); if(!kw.length) return false;
+  const hits=kw.filter(w=>mvWordMatch(tw,w)).length;
+  return hits>=Math.max(1,Math.ceil(kw.length*0.5));                    // said about half the key's words = credit
+}
+function mvApply(transcript){
+  const gi=deck[pos], ks=KEYS[gi]||[], tw=mvWords(transcript);
+  const chips=$('dKeys').querySelectorAll('.kchip');
+  ks.forEach((k,i)=>{ if(chips[i] && mvKeyHit(k,tw)) chips[i].classList.add('hit'); });
+  $('dKeyScore').textContent=$('dKeys').querySelectorAll('.kchip.hit').length+'/'+ks.length;
+}
+function mvSet(on){ mvActive=on; const b=$('dListen'); if(b){ b.textContent=on?'⏹ Stop':'🎤 Say & score'; b.classList.toggle('stop',on); } }
+function mvStop(){ if(mvRecog){ try{mvRecog.stop();}catch(e){} mvRecog=null; } mvSet(false); }
+function mvToggle(){
+  if(mvActive){ mvStop(); return; }
+  if(!MIC_OK){ return; }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  mvRecog=new SR(); mvRecog.lang='en-US'; mvRecog.interimResults=true; mvRecog.continuous=true;
+  let full='';
+  mvRecog.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) full+=' '+r[0].transcript; else interim+=r[0].transcript; }
+    const shown=(full+' '+interim).trim();
+    $('dWhisper').textContent='🎤 “'+shown+'”';
+    if(!flipped) flip();
+    mvApply(shown);
+  };
+  mvRecog.onerror=e=>{ mvSet(false); if(e.error==='not-allowed'||e.error==='service-not-allowed'){ $('dWhisper').textContent='Mic blocked — tap the key words you said instead.'; } };
+  mvRecog.onend=()=>{ mvSet(false); if(!flipped) flip(); };
+  try{ mvRecog.start(); mvSet(true); $('dWhisper').textContent='🎤 Listening…'; } catch(e){ mvSet(false); }
+}
+
 /* ---------- delivery (panel-speaking) ---------- */
 const DELIVERY = {
  intro:`Walk into that room like you already belong there — a BDO officer who happens to be answering a few questions, not a candidate begging for a verdict. Calm beats clever, and every habit below is rehearsable tonight.`,
@@ -876,6 +924,7 @@ function renderCard(){
   if(S.personal.story && d.tag==='HEAT · STAR') $('dA').innerHTML+='<div class="mine"><b>Your story:</b> '+esc(S.personal.story)+'</div>';
   if(S.personal.why && d.tag==="Your 'why'") $('dA').innerHTML+='<div class="mine"><b>Your why:</b> '+esc(S.personal.why)+'</div>';
   stopSpeak();
+  mvStop();
   resetRec($('dRec'),$('dPlay'),'🎙 Record my answer');
   renderKeys($('dKeys'),deck[pos],$('dKeyScore'));
   $('dWrap').classList.remove('flipped');
@@ -895,6 +944,8 @@ function flip(){
 $('dQ').onclick=flip; $('dArrow').onclick=flip;
 $('dSpeak').onclick=()=>speakQ(deck[pos]);
 $('dRec').onclick=()=>toggleRec($('dRec'),$('dPlay'));
+$('dListen').onclick=mvToggle;
+if(!MIC_OK){ $('dListen').style.display='none'; }
 function paintStreak(){const c=$('dStreak');c.textContent='streak '+streak;c.classList.toggle('cold',streak===0);}
 
 $('dGot').onclick=()=>{
